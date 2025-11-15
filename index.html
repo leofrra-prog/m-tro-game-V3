@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Metro Tycoon Ultra</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      display: flex;
+      height: 100vh;
+      background: #020617;
+      color: #0f172a;
+    }
+
+    .sidebar {
+      width: 320px;
+      padding: 16px;
+      background: #f9fafb;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      border-right: 1px solid #e5e7eb;
+    }
+
+    h1 {
+      font-size: 20px;
+      margin: 0 0 4px 0;
+    }
+
+    .subtitle {
+      font-size: 12px;
+      color: #6b7280;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      font-size: 13px;
+    }
+
+    .stat-card {
+      padding: 8px;
+      border-radius: 10px;
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: #6b7280;
+    }
+
+    .stat-value {
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
+    .ticket-control {
+      padding: 8px;
+      border-radius: 10px;
+      background: #eef2ff;
+      border: 1px solid #c7d2fe;
+      font-size: 12px;
+    }
+
+    .ticket-control label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      margin-bottom: 4px;
+    }
+
+    .ticket-control input[type="range"] {
+      width: 100%;
+    }
+
+    .buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .button {
+      flex: 1 1 46%;
+      padding: 8px 10px;
+      border-radius: 999px;
+      border: 1px solid #111827;
+      background: #e5e7eb;
+      font-size: 12px;
+      cursor: pointer;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .button.small {
+      flex: 1 1 100%;
+    }
+
+    .button.primary {
+      background: #22c55e;
+      border-color: #16a34a;
+      color: white;
+    }
+
+    .button.active {
+      background: #0ea5e9;
+      border-color: #0284c7;
+      color: white;
+    }
+
+    .button:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+
+    .hint {
+      font-size: 11px;
+      color: #4b5563;
+      background: #e5e7eb;
+      border-radius: 10px;
+      padding: 6px 8px;
+    }
+
+    .legend {
+      font-size: 11px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 4px;
+    }
+
+    .legend span {
+      display: block;
+    }
+
+    .log {
+      flex: 1;
+      font-size: 11px;
+      padding: 8px;
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      overflow-y: auto;
+      background: #ffffff;
+    }
+
+    .log-entry {
+      margin-bottom: 4px;
+    }
+
+    .log-entry span.time {
+      color: #9ca3af;
+      margin-right: 4px;
+    }
+
+    .map-wrapper {
+      flex: 1;
+      padding: 12px;
+      display: flex;
+    }
+
+    .map {
+      flex: 1;
+      border-radius: 16px;
+      background: radial-gradient(circle at 10% 0%, #020617, #020617);
+      border: 1px solid #1f2937;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .map-grid {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(148,163,184,0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148,163,184,0.08) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+    }
+
+    .zone {
+      position: absolute;
+      border-radius: 10px;
+      background: radial-gradient(circle at 20% 0%, rgba(56,189,248,0.18), rgba(15,23,42,0.6));
+      border: 1px dashed rgba(148,163,184,0.5);
+      pointer-events: none;
+    }
+
+    .zone-label {
+      position: absolute;
+      font-size: 10px;
+      color: #e5e7eb;
+      background: rgba(15,23,42,0.85);
+      padding: 2px 5px;
+      border-radius: 999px;
+      pointer-events: none;
+    }
+
+    svg {
+      position: absolute;
+      inset: 0;
+    }
+
+    line.metro-segment {
+      stroke-width: 5;
+      stroke-linecap: round;
+      cursor: pointer;
+    }
+
+    .station {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 3px solid #e5e7eb;
+      background: #020617;
+      transform: translate(-50%, -50%);
+      cursor: pointer;
+      box-shadow: 0 0 0 2px rgba(15,23,42,0.6);
+      z-index: 5;
+    }
+
+    .station.selected {
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 4px rgba(56,189,248,0.6);
+    }
+
+    .station-label {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      margin-top: 18px;
+      font-size: 10px;
+      background: rgba(15,23,42,0.9);
+      color: #e5e7eb;
+      padding: 2px 5px;
+      border-radius: 999px;
+      white-space: nowrap;
+      pointer-events: none;
+      z-index: 6;
+    }
+
+    .train {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+      background: white;
+      border: 2px solid #020617;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      box-shadow: 0 0 8px rgba(248,250,252,0.9);
+      z-index: 4;
+    }
+
+    .top-overlay {
+      position: absolute;
+      top: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(15,23,42,0.9);
+      color: #e5e7eb;
+      font-size: 11px;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      pointer-events: none;
+      border: 1px solid rgba(148,163,184,0.5);
+      backdrop-filter: blur(10px);
+      z-index: 10;
+    }
+
+    .top-pill-label {
+      color: #9ca3af;
+    }
+
+    .top-pill-value {
+      font-weight: 600;
+    }
+
+    .mode-pill {
+      padding: 2px 6px;
+      border-radius: 999px;
+      border: 1px solid rgba(56,189,248,0.7);
+      color: #38bdf8;
+      font-size: 10px;
+    }
+
+    .status-pill {
+      padding: 2px 6px;
+      border-radius: 999px;
+      font-size: 10px;
+      border: 1px solid rgba(34,197,94,0.7);
+      color: #22c55e;
+    }
+
+    .status-pill.paused {
+      border-color: rgba(248,250,252,0.6);
+      color: #e5e7eb;
+    }
+
+    .status-pill.bad {
+      border-color: rgba(239,68,68,0.8);
+      color: #f87171;
+    }
+
+    .satisfaction-pill {
+      padding: 2px 6px;
+      border-radius: 999px;
+      font-size: 10px;
+      border: 1px solid rgba(250,204,21,0.8);
+      color: #facc15;
+    }
+  </style>
+</head>
+<body>
+  <div class="sidebar">
+    <div>
+      <h1>Metro Tycoon Ultra</h1>
+      <div class="subtitle">Réseau, tarifs, zones, trains. A toi de tout gérer</div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Argent</div>
+        <div class="stat-value"><span id="money">200</span> M</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Revenu net par cycle</div>
+        <div class="stat-value"><span id="income">0</span> M</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Passagers cumulés</div>
+        <div class="stat-value"><span id="passengers">0</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Satisfaction</div>
+        <div class="stat-value"><span id="satisfaction">80</span> sur 100</div>
+      </div>
+    </div>
+
+    <div class="ticket-control">
+      <label>
+        <span>Prix du ticket</span>
+        <span><span id="ticketPriceLabel">2.0</span> M</span>
+      </label>
+      <input id="ticketPrice" type="range" min="1" max="5" step="0.5" value="2" />
+      <div style="font-size: 11px;">
+        Prix bas  plus de monde mais moins d argent  
+        Prix haut  moins de monde mais chaque voyage rapporte plus
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Stations</div>
+        <div class="stat-value"><span id="stationCount">0</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Segments</div>
+        <div class="stat-value"><span id="segmentCount">0</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Trains</div>
+        <div class="stat-value"><span id="trainCount">0</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Cycle</div>
+        <div class="stat-value"><span id="cycleCount">0</span></div>
+      </div>
+    </div>
+
+    <div class="buttons">
+      <button id="modeStation" class="button active">Créer station</button>
+      <button id="modeLine" class="button">Tracer ligne</button>
+      <button id="modeTrain" class="button">Ajouter train</button>
+      <button id="playPause" class="button small primary">Pause simulation</button>
+    </div>
+
+    <div class="hint">
+      Règles  
+      • Clique sur la carte pour créer une station  
+      • En mode ligne clique sur plusieurs stations dans l ordre pour une ligne colorée  
+      • En mode train clique sur un segment pour acheter un train qui circulera dessus  
+      • Les zones claires attirent plus de monde  
+      • Objectif  atteindre 5 000 passagers sans faire faillite
+    </div>
+
+    <div class="legend">
+      <span>Coût station  25 M</span>
+      <span>Coût segment  18 M</span>
+      <span>Coût train  40 M</span>
+      <span>Entretien stations segments trains chaque cycle</span>
+    </div>
+
+    <div class="log" id="log"></div>
+  </div>
+
+  <div class="map-wrapper">
+    <div class="map" id="map">
+      <div class="map-grid"></div>
+
+      <!-- Zones de demande -->
+      <div class="zone" style="left: 50%; top: 50%; width: 55%; height: 55%; transform: translate(-50%, -50%);"></div>
+      <div class="zone" style="left: 25%; top: 25%; width: 28%; height: 28%;"></div>
+      <div class="zone" style="right: 5%; top: 15%; width: 25%; height: 30%;"></div>
+
+      <div class="zone-label" style="left: 50%; top: 30%;">Centre ville</div>
+      <div class="zone-label" style="left: 25%; top: 20%;">Quartier dense</div>
+      <div class="zone-label" style="right: 10%; top: 12%;">Zone bureaux</div>
+
+      <svg id="linesLayer"></svg>
+
+      <div class="top-overlay">
+        <div>
+          <span class="top-pill-label">Mode</span>
+          <span id="modeLabel" class="mode-pill">Création station</span>
+        </div>
+        <div>
+          <span class="top-pill-label">Etat</span>
+          <span id="statusLabel" class="status-pill">Simulation en cours</span>
+        </div>
+        <div>
+          <span class="top-pill-label">Demande zones</span>
+          <span id="zoneInfo" class="satisfaction-pill">Normale</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const mapEl = document.getElementById("map");
+    const linesLayer = document.getElementById("linesLayer");
+    const logEl = document.getElementById("log");
+
+    const moneyEl = document.getElementById("money");
+    const incomeEl = document.getElementById("income");
+    const passengersEl = document.getElementById("passengers");
+    const satisfactionEl = document.getElementById("satisfaction");
+    const stationCountEl = document.getElementById("stationCount");
+    const segmentCountEl = document.getElementById("segmentCount");
+    const trainCountEl = document.getElementById("trainCount");
+    const cycleCountEl = document.getElementById("cycleCount");
+
+    const ticketPriceInput = document.getElementById("ticketPrice");
+    const ticketPriceLabel = document.getElementById("ticketPriceLabel");
+
+    const modeStationBtn = document.getElementById("modeStation");
+    const modeLineBtn = document.getElementById("modeLine");
+    const modeTrainBtn = document.getElementById("modeTrain");
+    const playPauseBtn = document.getElementById("playPause");
+
+    const modeLabel = document.getElementById("modeLabel");
+    const statusLabel = document.getElementById("statusLabel");
+    const zoneInfo = document.getElementById("zoneInfo");
+
+    const STATION_COST = 25;
+    const SEGMENT_COST = 18;
+    const TRAIN_COST = 40;
+    const PASSENGERS_TARGET = 5000;
+
+    let money = 200;
+    let passengers = 0;
+    let satisfaction = 80;
+
+    let ticketPrice = 2;
+
+    let stations = [];
+    let segments = [];
+    let trains = [];
+
+    let stationCounter = 0;
+    let segmentCounter = 0;
+    let trainCounter = 0;
+
+    let currentMode = "station";
+    let running = true;
+    let cycle = 0;
+
+    let selectedStationId = null;
+    let currentLineColor = null;
+
+    // Pour le mouvement des trains
+    let lastFrameTime = null;
+
+    function randomColor() {
+      const colors = ["#f97316", "#22c55e", "#3b82f6", "#e11d48", "#a855f7", "#facc15", "#06b6d4"];
+      return colors[Math.floor(Math.random() * colors.length)];
+    }
+
+    function log(message) {
+      const entry = document.createElement("div");
+      entry.className = "log-entry";
+
+      const timeSpan = document.createElement("span");
+      timeSpan.className = "time";
+      timeSpan.textContent = "[" + String(cycle).padStart(3, "0") + "]";
+
+      const textSpan = document.createElement("span");
+      textSpan.textContent = " " + message;
+
+      entry.appendChild(timeSpan);
+      entry.appendChild(textSpan);
+
+      logEl.prepend(entry);
+    }
+
+    function computeZoneForPercent(xPercent, yPercent) {
+      // Zones simples  centre très fort, zones hautes moyennes, reste faible
+      let multiplier = 1;
+      let label = "Normale";
+
+      if (xPercent > 22 && xPercent < 60 && yPercent > 25 && yPercent < 75) {
+        multiplier = 2.2;
+        label = "Centre ville";
+      }
+      if (xPercent > 10 && xPercent < 40 && yPercent > 10 && yPercent < 40) {
+        multiplier = 1.8;
+        label = "Quartier dense";
+      }
+      if (xPercent > 60 && xPercent < 95 && yPercent > 5 && yPercent < 50) {
+        multiplier = 1.6;
+        label = "Zone bureaux";
+      }
+
+      return { multiplier, label };
+    }
+
+    function updateZoneOverlayInfo() {
+      const strongStations = stations.filter(s => s.zoneMultiplier > 1.6).length;
+      if (strongStations >= 4) {
+        zoneInfo.textContent = "Réseau bien connecté aux zones fortes";
+      } else if (strongStations >= 2) {
+        zoneInfo.textContent = "Couverture zones correcte";
+      } else if (stations.length === 0) {
+        zoneInfo.textContent = "Pose des stations pour capter les zones";
+      } else {
+        zoneInfo.textContent = "Peu de stations dans les zones denses";
+      }
+    }
+
+    function updateStats(estimatedIncome) {
+      moneyEl.textContent = money.toFixed(0);
+      passengersEl.textContent = passengers.toFixed(0);
+      satisfactionEl.textContent = satisfaction.toFixed(0);
+      stationCountEl.textContent = stations.length.toString();
+      segmentCountEl.textContent = segments.length.toString();
+      trainCountEl.textContent = trains.length.toString();
+      cycleCountEl.textContent = cycle.toString();
+      incomeEl.textContent = (estimatedIncome ?? 0).toFixed(1);
+      updateZoneOverlayInfo();
+    }
+
+    function setMode(newMode) {
+      currentMode = newMode;
+      modeStationBtn.classList.toggle("active", currentMode === "station");
+      modeLineBtn.classList.toggle("active", currentMode === "line");
+      modeTrainBtn.classList.toggle("active", currentMode === "train");
+      selectedStationId = null;
+
+      document.querySelectorAll(".station").forEach(el => el.classList.remove("selected"));
+
+      if (currentMode === "station") {
+        modeLabel.textContent = "Création station";
+        log("Mode création de station");
+      } else if (currentMode === "line") {
+        modeLabel.textContent = "Traçage de ligne";
+        currentLineColor = randomColor();
+        log("Mode ligne  clique sur des stations dans l ordre pour créer une ligne colorée");
+      } else {
+        modeLabel.textContent = "Ajout de train";
+        log("Mode train  clique sur un segment de ligne pour acheter un train");
+      }
+    }
+
+    function setRunning(value) {
+      running = value;
+      if (running) {
+        statusLabel.textContent = "Simulation en cours";
+        statusLabel.classList.remove("paused");
+        statusLabel.classList.remove("bad");
+        playPauseBtn.textContent = "Pause simulation";
+        log("Simulation relancée");
+      } else {
+        statusLabel.textContent = "Simulation en pause";
+        statusLabel.classList.add("paused");
+        playPauseBtn.textContent = "Relancer simulation";
+        log("Simulation en pause");
+      }
+    }
+
+    function addStationAtPosition(xPercent, yPercent) {
+      if (money < STATION_COST) {
+        log("Pas assez d argent pour une nouvelle station");
+        return;
+      }
+
+      money -= STATION_COST;
+      stationCounter += 1;
+
+      const zoneData = computeZoneForPercent(xPercent, yPercent);
+
+      const station = {
+        id: stationCounter,
+        name: "S" + stationCounter,
+        xPercent,
+        yPercent,
+        zoneMultiplier: zoneData.multiplier,
+        zoneLabel: zoneData.label
+      };
+      stations.push(station);
+
+      createStationElement(station);
+      updateStats(estimateNextIncome());
+      log("Station " + station.name + " créée dans zone " + station.zoneLabel + "  coût " + STATION_COST + " M");
+    }
+
+    function createStationElement(station) {
+      const stationEl = document.createElement("div");
+      stationEl.className = "station";
+      stationEl.style.left = station.xPercent + "%";
+      stationEl.style.top = station.yPercent + "%";
+      stationEl.dataset.id = station.id;
+
+      const labelEl = document.createElement("div");
+      labelEl.className = "station-label";
+      labelEl.textContent = station.name;
+      labelEl.style.left = station.xPercent + "%";
+      labelEl.style.top = station.yPercent + "%";
+
+      stationEl.addEventListener("click", event => {
+        event.stopPropagation();
+        onStationClick(station.id);
+      });
+
+      mapEl.appendChild(stationEl);
+      mapEl.appendChild(labelEl);
+    }
+
+    function getStationById(id) {
+      return stations.find(s => s.id === id);
+    }
+
+    function segmentExists(idA, idB) {
+      return segments.some(seg =>
+        (seg.aId === idA && seg.bId === idB) || (seg.aId === idB && seg.bId === idA)
+      );
+    }
+
+    function onStationClick(id) {
+      if (currentMode !== "line") {
+        if (currentMode === "station") {
+          log("Tu es déjà en mode station  clique sur la carte pour créer une station");
+        } else if (currentMode === "train") {
+          log("En mode train clique sur un segment pour y ajouter un train");
+        }
+        return;
+      }
+
+      const stationEl = Array.from(document.querySelectorAll(".station"))
+        .find(el => Number(el.dataset.id) === id);
+
+      if (!selectedStationId) {
+        selectedStationId = id;
+        document.querySelectorAll(".station").forEach(el => el.classList.remove("selected"));
+        if (stationEl) stationEl.classList.add("selected");
+        const s = getStationById(id);
+        log("Départ de ligne depuis " + s.name);
+      } else if (selectedStationId === id) {
+        selectedStationId = null;
+        document.querySelectorAll(".station").forEach(el => el.classList.remove("selected"));
+        log("Sélection annulée");
+      } else {
+        const from = getStationById(selectedStationId);
+        const to = getStationById(id);
+        createSegment(from, to);
+        selectedStationId = id; // permet de continuer la ligne sur la station suivante
+        document.querySelectorAll(".station").forEach(el => el.classList.remove("selected"));
+        if (stationEl) stationEl.classList.add("selected");
+      }
+    }
+
+    function createSegment(from, to) {
+      if (!from || !to) return;
+
+      if (segmentExists(from.id, to.id)) {
+        log("Cette liaison existe déjà");
+        return;
+      }
+
+      if (money < SEGMENT_COST) {
+        log("Pas assez d argent pour tracer un segment");
+        return;
+      }
+
+      money -= SEGMENT_COST;
+      segmentCounter += 1;
+
+      const lineEl = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      lineEl.setAttribute("class", "metro-segment");
+      lineEl.dataset.aId = from.id;
+      lineEl.dataset.bId = to.id;
+      lineEl.dataset.id = segmentCounter;
+      const color = currentLineColor || randomColor();
+      lineEl.style.stroke = color;
+
+      // important pour cliquer dessus
+      lineEl.style.pointerEvents = "stroke";
+
+      lineEl.addEventListener("click", event => {
+        event.stopPropagation();
+        onSegmentClick(Number(lineEl.dataset.id));
+      });
+
+      linesLayer.appendChild(lineEl);
+
+      const seg = {
+        id: segmentCounter,
+        aId: from.id,
+        bId: to.id,
+        color,
+        lineEl
+      };
+      segments.push(seg);
+
+      updateSegmentPosition(seg);
+      updateStats(estimateNextIncome());
+      log("Segment " + from.name + "  " + to.name + " créé  coût " + SEGMENT_COST + " M");
+    }
+
+    function getSegmentById(id) {
+      return segments.find(s => s.id === id);
+    }
+
+    function onSegmentClick(segmentId) {
+      if (currentMode !== "train") {
+        log("Passe en mode train pour ajouter un train sur cette ligne");
+        return;
+      }
+      const seg = getSegmentById(segmentId);
+      if (!seg) return;
+
+      if (money < TRAIN_COST) {
+        log("Pas assez d argent pour acheter un train");
+        return;
+      }
+
+      money -= TRAIN_COST;
+      addTrainOnSegment(seg);
+      updateStats(estimateNextIncome());
+      log("Train ajouté sur le segment entre stations " + seg.aId + " et " + seg.bId + "  coût " + TRAIN_COST + " M");
+    }
+
+    function updateSegmentPosition(seg) {
+      const rect = mapEl.getBoundingClientRect();
+      const from = getStationById(seg.aId);
+      const to = getStationById(seg.bId);
+
+      const x1 = (from.xPercent / 100) * rect.width;
+      const y1 = (from.yPercent / 100) * rect.height;
+      const x2 = (to.xPercent / 100) * rect.width;
+      const y2 = (to.yPercent / 100) * rect.height;
+
+      seg.lineEl.setAttribute("x1", x1);
+      seg.lineEl.setAttribute("y1", y1);
+      seg.lineEl.setAttribute("x2", x2);
+      seg.lineEl.setAttribute("y2", y2);
+    }
+
+    function redrawAllSegmentsAndTrains() {
+      segments.forEach(updateSegmentPosition);
+      // repositionner les trains selon nouvelle taille de carte
+      trains.forEach(t => updateTrainPosition(t));
+    }
+
+    function addTrainOnSegment(seg) {
+      trainCounter += 1;
+      const trainEl = document.createElement("div");
+      trainEl.className = "train";
+      trainEl.style.borderColor = seg.color;
+      mapEl.appendChild(trainEl);
+
+      const train = {
+        id: trainCounter,
+        segmentId: seg.id,
+        position: Math.random(), // entre 0 et 1
+        direction: Math.random() > 0.5 ? 1 : -1,
+        speed: 0.12, // fraction de segment par seconde
+        element: trainEl
+      };
+
+      trains.push(train);
+      updateTrainPosition(train);
+    }
+
+    function updateTrainPosition(train) {
+      const seg = getSegmentById(train.segmentId);
+      if (!seg) return;
+      const from = getStationById(seg.aId);
+      const to = getStationById(seg.bId);
+      if (!from || !to) return;
+
+      const rect = mapEl.getBoundingClientRect();
+      const x1 = (from.xPercent / 100) * rect.width;
+      const y1 = (from.yPercent / 100) * rect.height;
+      const x2 = (to.xPercent / 100) * rect.width;
+      const y2 = (to.yPercent / 100) * rect.height;
+
+      const x = x1 + (x2 - x1) * train.position;
+      const y = y1 + (y2 - y1) * train.position;
+
+      train.element.style.left = x + "px";
+      train.element.style.top = y + "px";
+    }
+
+    function estimateNextIncome() {
+      const baseDemand = computeBaseDemand();
+      const priceFactor = computePriceFactor(ticketPrice);
+      const capacityFactor = trains.length > 0 ? Math.min(1, trains.length / Math.max(1, segments.length)) : 0.3;
+      const transported = baseDemand * priceFactor * capacityFactor;
+
+      const grossIncome = transported * ticketPrice;
+      const maintenance = computeMaintenanceCost();
+      const netIncome = grossIncome - maintenance;
+      return netIncome;
+    }
+
+    function computeBaseDemand() {
+      if (segments.length === 0 || stations.length === 0) return 0;
+
+      let demand = 0;
+      segments.forEach(seg => {
+        const a = getStationById(seg.aId);
+        const b = getStationById(seg.bId);
+        if (!a || !b) return;
+        const zonePower = (a.zoneMultiplier + b.zoneMultiplier) / 2;
+        demand += 12 * zonePower;
+      });
+      return demand;
+    }
+
+    function computePriceFactor(price) {
+      // Prix 1 très attractif, prix 5 beaucoup moins
+      // courbe simple
+      const minPrice = 1;
+      const maxPrice = 5;
+      const normalized = (price - minPrice) / (maxPrice - minPrice); // entre 0 et 1
+      return 1.2 - normalized * 0.7; // entre environ 1.2 et 0.5
+    }
+
+    function computeMaintenanceCost() {
+      const stationsCost = stations.length * 0.6;
+      const segmentsCost = segments.length * 0.9;
+      const trainsCost = trains.length * 1.8;
+      return stationsCost + segmentsCost + trainsCost;
+    }
+
+    function updateSatisfaction(baseDemand, transported) {
+      // satisfaction dépend du prix et de la saturation
+      const pricePenalty = (ticketPrice - 2) * 9; // chaque unité au dessus de 2 enlève des points
+      const loadFactor = baseDemand > 0 ? transported / baseDemand : 0;
+      const saturationPenalty = loadFactor < 0.4 ? 12 : loadFactor > 0.95 ? 18 : 0;
+      const bonusNetwork = Math.min(18, segments.length * 1.2);
+
+      const target = 78 + bonusNetwork - pricePenalty - saturationPenalty;
+      // lissage
+      satisfaction = satisfaction * 0.6 + target * 0.4;
+      satisfaction = Math.max(5, Math.min(100, satisfaction));
+
+      if (satisfaction < 35) {
+        statusLabel.classList.add("bad");
+      } else {
+        statusLabel.classList.remove("bad");
+      }
+    }
+
+    function simulationStep() {
+      if (!running) return;
+
+      cycle += 1;
+
+      const baseDemand = computeBaseDemand();
+      const priceFactor = computePriceFactor(ticketPrice);
+      const capacityFactor = trains.length > 0 ? Math.min(1.2, trains.length / Math.max(1, segments.length)) : 0.3;
+
+      const transported = baseDemand * priceFactor * capacityFactor;
+      const grossIncome = transported * ticketPrice;
+      const maintenance = computeMaintenanceCost();
+      const netIncome = grossIncome - maintenance;
+
+      money += netIncome;
+      passengers += transported;
+
+      updateSatisfaction(baseDemand, transported);
+      updateStats(netIncome);
+
+      if (netIncome < 0) {
+        log("Cycle " + cycle + "  ton réseau perd de l argent  " + netIncome.toFixed(1) + " M");
+      }
+
+      if (passengers >= PASSENGERS_TARGET) {
+        log("Victoire  ton réseau a transporté plus de " + PASSENGERS_TARGET + " passagers");
+        setRunning(false);
+      }
+
+      if (money <= 0) {
+        money = 0;
+        log("Faillite  plus d argent pour financer le réseau");
+        setRunning(false);
+      }
+    }
+
+    function animationLoop(timestamp) {
+      if (!lastFrameTime) lastFrameTime = timestamp;
+      const delta = (timestamp - lastFrameTime) / 1000;
+      lastFrameTime = timestamp;
+
+      // déplacement des trains
+      trains.forEach(train => {
+        train.position += train.speed * delta * train.direction;
+        if (train.position > 1) {
+          train.position = 1;
+          train.direction = -1;
+        } else if (train.position < 0) {
+          train.position = 0;
+          train.direction = 1;
+        }
+        updateTrainPosition(train);
+      });
+
+      requestAnimationFrame(animationLoop);
+    }
+
+    // événements carte
+    mapEl.addEventListener("click", event => {
+      if (currentMode !== "station") return;
+
+      const rect = mapEl.getBoundingClientRect();
+      const x = event.clientX - rect.left;
+      const y = event.clientY - rect.top;
+
+      const xPercent = (x / rect.width) * 100;
+      const yPercent = (y / rect.height) * 100;
+
+      const snappedX = Math.round(xPercent / 2) * 2;
+      const snappedY = Math.round(yPercent / 2) * 2;
+
+      addStationAtPosition(snappedX, snappedY);
+    });
+
+    // contrôles UI
+    modeStationBtn.addEventListener("click", () => setMode("station"));
+    modeLineBtn.addEventListener("click", () => setMode("line"));
+    modeTrainBtn.addEventListener("click", () => setMode("train"));
+
+    playPauseBtn.addEventListener("click", () => setRunning(!running));
+
+    ticketPriceInput.addEventListener("input", () => {
+      ticketPrice = Number(ticketPriceInput.value);
+      ticketPriceLabel.textContent = ticketPrice.toFixed(1);
+      const estimated = estimateNextIncome();
+      updateStats(estimated);
+      log("Nouveau prix du ticket  " + ticketPrice.toFixed(1) + " M");
+    });
+
+    window.addEventListener("resize", redrawAllSegmentsAndTrains);
+
+    // lancement
+    updateStats(0);
+    log("Bienvenue dans Metro Tycoon Ultra");
+    log("Commence par poser des stations dans les zones lumineuses puis connecte-les et ajoute des trains");
+
+    setInterval(simulationStep, 1500);
+    requestAnimationFrame(animationLoop);
+  </script>
+</body>
+</html>
